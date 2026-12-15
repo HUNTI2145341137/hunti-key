@@ -1,24 +1,399 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HUNTI_MODS Admin</title><style>
-*{box-sizing:border-box}body{margin:0;background:#080e1b;color:#eef3ff;font:15px system-ui}.wrap{max-width:1050px;margin:auto;padding:22px}.panel,.stat{background:#111c30;border:1px solid #263752;border-radius:16px;padding:18px;margin:14px 0}.login{max-width:400px;margin:10vh auto}h1{margin:5px 0}.muted{color:#9badc7}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat b{display:block;font-size:27px;margin-top:7px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.field{flex:1;min-width:140px}label{display:block;margin:8px 0;color:#aab9d0}input{width:100%;padding:12px;background:#091426;border:1px solid #30415e;border-radius:9px;color:white}button{border:0;border-radius:9px;padding:11px 14px;background:#647eff;color:white;font-weight:700;margin:3px}button.alt{background:#30415d}button.red{background:#a63850}table{width:100%;border-collapse:collapse;min-width:700px}td,th{text-align:left;padding:11px;border-bottom:1px solid #263752;font-size:13px}.scroll{overflow:auto}.hidden{display:none}.msg{color:#f7a4b2;margin:10px 0}@media(max-width:650px){.grid{grid-template-columns:repeat(2,1fr)}.wrap{padding:12px}}
-</style></head><body><main class="wrap"><header class="row"><h2>HUNTI_MODS <small class="muted">LICENSE CONTROL</small></h2><span style="flex:1"></span><button id="logout" class="alt hidden">Logout</button></header>
-<section id="login" class="panel login"><h1>Admin Login</h1><p class="muted">Sign in to manage app licenses.</p><form id="lf"><label>Username</label><input id="u" required><label>Password</label><input id="p" type="password" required><p><button>Sign in</button></p></form><div id="lm" class="msg"></div></section>
-<section id="app" class="hidden"><h1>Dashboard</h1><p class="muted">One license key can be used on multiple devices.</p><div class="grid"><div class="stat">Total<b id="total">0</b></div><div class="stat">Active<b id="active">0</b></div><div class="stat">Banned<b id="banned">0</b></div><div class="stat">Expired<b id="expired">0</b></div></div>
-<div class="panel"><h3>Generate random keys</h3><div class="row"><div class="field"><label>Quantity (1–100)</label><input id="count" type="number" min="1" max="100" value="1"></div><div class="field"><label>Expiry date/time (blank = permanent)</label><input id="expiry" type="datetime-local"></div><button id="create">Generate</button></div><div id="created" class="msg"></div></div>
-<div class="panel"><div class="row"><h3>License keys</h3><span style="flex:1"></span><button id="refresh" class="alt">Refresh</button></div><input id="search" placeholder="Search key"><div class="scroll"><table><thead><tr><th>Key</th><th>Status</th><th>Expiry</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div></div></section></main>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUNTI_MODS Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d18;color:#eef3ff;font:14px system-ui}
+.hidden{display:none!important}
+button,input{font:inherit}
+button{cursor:pointer;border:0;border-radius:9px;padding:11px 15px;background:#6485ff;color:white;font-weight:700}
+button:disabled{opacity:.6;cursor:wait}
+input{width:100%;padding:13px;background:#091426;border:1px solid #30415e;border-radius:9px;color:white;outline:none}
+input:focus{border-color:#6485ff}
+label{display:block;margin:15px 0 7px;color:#aab9d0;font-size:12px}
+.muted{color:#91a1bb}
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+.login{width:100%;max-width:400px;background:#111c30;border:1px solid #293b58;border-radius:18px;padding:30px;box-shadow:0 20px 70px #0008}
+.logo{font-size:24px;font-weight:900;letter-spacing:1px}
+.logo span{color:#6485ff}
+.logo small{display:block;font-size:10px;letter-spacing:3px;color:#8495b0;margin-top:5px}
+.login h1{margin:28px 0 5px;font-size:26px}
+.login button{width:100%;margin-top:20px}
+.msg{margin-top:14px;color:#ff8296;min-height:20px;font-size:13px}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:230px;position:fixed;inset:0 auto 0 0;background:#0d1422;border-right:1px solid #263752;padding:25px 17px}
+.nav{margin-top:35px;padding:13px;border-radius:9px;background:#1b2942;color:white;font-weight:700}
+.main{margin-left:230px;width:calc(100% - 230px);padding:28px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:25px}
+.top h1{margin:0;font-size:25px}
+.panel,.stat{background:#111c30;border:1px solid #263752;border-radius:15px;padding:19px;margin-bottom:18px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:20px}
+.stat span{color:#91a1bb;font-size:12px}
+.stat b{display:block;font-size:28px;margin-top:9px}
+.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.field{flex:1;min-width:150px}
+.secondary{background:#30415d}
+.danger{background:#a63850}
+.success{background:#176b50}
+.table-wrap{overflow-x:auto;margin-top:15px}
+table{width:100%;border-collapse:collapse;min-width:700px}
+td,th{text-align:left;padding:12px;border-bottom:1px solid #263752;font-size:12px}
+th{color:#91a1bb}
+.small{padding:7px 9px;font-size:11px;margin:2px}
+.status{font-weight:800;font-size:11px}
+.ACTIVE{color:#35d69a}
+.BANNED{color:#ff7189}
+.DISABLED{color:#c3a7ff}
+.EXPIRED{color:#ffbd59}
+@media(max-width:750px){
+.sidebar{position:relative;width:100%;height:auto;padding:15px}
+.sidebar .nav{display:none}
+.layout{display:block}
+.main{margin:0;width:100%;padding:14px}
+.stats{grid-template-columns:repeat(2,1fr)}
+.stat{padding:14px}
+}
+</style>
+</head>
+<body>
+
+<section id="login" class="login-wrap">
+ <div class="login">
+  <div class="logo">HUNTI<span>_MODS</span>
+   <small>LICENSE CONTROL SYSTEM</small>
+  </div>
+
+  <h1>Admin Login</h1>
+  <p class="muted">Enter your username and password.</p>
+
+  <form id="lf">
+   <label>Username</label>
+   <input id="u" autocomplete="username" placeholder="Username" required>
+
+   <label>Password</label>
+   <input id="p" type="password" autocomplete="current-password" placeholder="Password" required>
+
+   <button id="loginBtn" type="submit">LOGIN →</button>
+  </form>
+
+  <div id="lm" class="msg"></div>
+ </div>
+</section>
+
+<div id="app" class="layout hidden">
+ <aside class="sidebar">
+  <div class="logo">HUNTI<span>_MODS</span>
+   <small>ADMIN PANEL</small>
+  </div>
+  <div class="nav">▦ &nbsp; Dashboard</div>
+ </aside>
+
+ <main class="main">
+  <header class="top">
+   <div>
+    <h1>Dashboard</h1>
+    <p class="muted">License Management System</p>
+   </div>
+   <button id="logout" class="secondary">Logout</button>
+  </header>
+
+  <div class="stats">
+   <div class="stat"><span>TOTAL LICENSES</span><b id="total">0</b></div>
+   <div class="stat"><span>ACTIVE LICENSES</span><b id="active">0</b></div>
+   <div class="stat"><span>BANNED LICENSES</span><b id="banned">0</b></div>
+   <div class="stat"><span>EXPIRED LICENSES</span><b id="expired">0</b></div>
+  </div>
+
+  <section class="panel">
+   <h3>Generate License Keys</h3>
+   <p class="muted">Create random license keys.</p>
+
+   <div class="row">
+    <div class="field">
+     <label>Quantity (1–100)</label>
+     <input id="count" type="number" min="1" max="100" value="1">
+    </div>
+
+    <div class="field">
+     <label>Expiry Date & Time (blank = permanent)</label>
+     <input id="expiry" type="datetime-local">
+    </div>
+
+    <button id="create">＋ Generate</button>
+   </div>
+   <div id="created" class="msg"></div>
+  </section>
+
+  <section class="panel">
+   <div class="row">
+    <div class="field">
+     <h3>License Keys</h3>
+     <p class="muted">Manage all generated keys.</p>
+    </div>
+    <button id="refresh" class="secondary">Refresh</button>
+   </div>
+
+   <input id="search" placeholder="Search license key...">
+
+   <div class="table-wrap">
+    <table>
+     <thead>
+      <tr>
+       <th>KEY</th>
+       <th>STATUS</th>
+       <th>EXPIRY</th>
+       <th>ACTIONS</th>
+      </tr>
+     </thead>
+     <tbody id="rows">
+      <tr><td colspan="4">No keys loaded.</td></tr>
+     </tbody>
+    </table>
+   </div>
+  </section>
+ </main>
+</div>
+
 <script>
-let token=sessionStorage.getItem("rex_token")||"",keys=[];const $=x=>document.getElementById(x);
-async function api(url,opt={}){opt.headers={...(opt.headers||{}),"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})};let r=await fetch(url,opt),d=await r.json().catch(()=>({error:"Bad response"}));if(!r.ok)throw Error(d.error||"Request failed");return d}
-function logout() {token="";sessionStorage.removeItem("rex_token");$("app").classList.add("hidden");$("login").classList.remove("hidden");$("logout").classList.add("hidden")}
-$("logout").onclick=logout;
-$("lf").onsubmit=async e=>{e.preventDefault();try{let d=await api("/api/admin/login",{method:"POST",body:JSON.stringify({username:$("u").value,password:$("p").value})});token=d.token;sessionStorage.setItem("rex_token",token);$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");load()}catch(x){$("lm").textContent=x.message}};
-function dt(v){return v?new Date(v).toLocaleString():"Permanent"}
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-async function load(){try{let [s,k]=await Promise.all([api("/api/admin/stats"),api("/api/admin/keys")]);["total","active","banned","expired"].forEach(x=>$(x).textContent=s[x]);keys=k.keys||[];render()}catch(e){alert(e.message);logout()}}
-function render(){let q=$("search").value.toLowerCase();$("rows").innerHTML=keys.filter(x=>x.key.toLowerCase().includes(q)).map(x=>{let st=x.banned?"BANNED":!x.active?"DISABLED":x.expires&&x.expires<Date.now()?"EXPIRED":"ACTIVE";return `<tr><td>${esc(x.key)} <button class="alt" onclick="copyKey('${esc(x.key)}')">Copy</button></td><td>${st}</td><td>${dt(x.expires)}</td><td><button onclick="change('${esc(x.key)}','banned',${!x.banned})">${x.banned?"Unban":"Ban"}</button><button class="alt" onclick="change('${esc(x.key)}','active',${!x.active})">${x.active?"Disable":"Activate"}</button><button class="alt" onclick="expiry('${esc(x.key)}')">Expiry</button><button class="red" onclick="removeKey('${esc(x.key)}')">Delete</button></td></tr>`}).join("")||'<tr><td colspan="4">No keys yet</td></tr>'}
-async function copyKey(k){try{await navigator.clipboard.writeText(k)}catch{}}
-async function change(k,f,v){await api("/api/admin/key?key="+encodeURIComponent(k),{method:"PATCH",body:JSON.stringify({[f]:v})});load()}
-async function removeKey(k){if(confirm("Delete "+k+"?")){await api("/api/admin/key?key="+encodeURIComponent(k),{method:"DELETE"});load()}}
-async function expiry(k){let v=prompt("Expiry date/time: YYYY-MM-DDTHH:MM; type PERMANENT for no expiry");if(v===null)return;let n=v.toUpperCase()==="PERMANENT"?0:Date.parse(v);if(!Number.isFinite(n)){alert("Invalid date");return}await change(k,"expires",n)}
-$("create").onclick=async()=>{try{let n=Number($("count").value),e=$("expiry").value?new Date($("expiry").value).getTime():0;if(!Number.isInteger(n)||n<1||n>100)throw Error("Quantity must be 1–100");if(e&&e<=Date.now())throw Error("Expiry must be in future");let d=await api("/api/admin/keys",{method:"POST",body:JSON.stringify({count:n,expires:e})});$("created").textContent="Created: "+d.created.join(", ");load()}catch(x){$("created").textContent=x.message}};
-$("refresh").onclick=load;$("search").oninput=render;if(token){$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");load()}
-</script></body></html>
+const ADMIN_USERNAME = "admin";
+const ADMIN_PASSWORD = "123";
+
+let token = "";
+let keys = [];
+
+const $ = id => document.getElementById(id);
+
+/* Cloud API helper */
+async function api(url,opt={}){
+ const headers = {
+  "Content-Type":"application/json",
+  ...(opt.headers || {})
+ };
+
+ const response = await fetch(url,{
+  ...opt,
+  headers
+ });
+
+ const data = await response.json().catch(() => ({
+  error:"Server returned an invalid response"
+ }));
+
+ if(!response.ok){
+  throw Error(data.error || data.message || "API Error: "+response.status);
+ }
+
+ return data;
+}
+
+/* Login screen */
+function showLogin(message=""){
+ $("app").classList.add("hidden");
+ $("login").classList.remove("hidden");
+ $("lm").textContent = message;
+ $("loginBtn").disabled = false;
+ $("loginBtn").textContent = "LOGIN →";
+}
+
+/* Dashboard */
+function showDashboard(){
+ $("login").classList.add("hidden");
+ $("app").classList.remove("hidden");
+}
+
+/* LOCAL HTML LOGIN - NO CLOUD LOGIN REQUEST */
+$("lf").addEventListener("submit",async function(e){
+ e.preventDefault();
+
+ const username = $("u").value.trim();
+ const password = $("p").value;
+
+ if(username === ADMIN_USERNAME && password === ADMIN_PASSWORD){
+  $("lm").textContent = "";
+  showDashboard();
+  await load();
+ }else{
+  showLogin("Invalid username or password.");
+ }
+});
+
+/* Logout */
+$("logout").onclick = function(){
+ token = "";
+ keys = [];
+ $("u").value = "";
+ $("p").value = "";
+ $("rows").innerHTML =
+  '<tr><td colspan="4">No keys loaded.</td></tr>';
+ showLogin("You have been logged out.");
+};
+
+/* Date formatting */
+function dt(v){
+ return v ? new Date(v).toLocaleString() : "Permanent";
+}
+
+/* HTML escaping */
+function esc(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[c]));
+}
+
+/* Load dashboard data from Cloud API */
+async function load(){
+ try{
+  const [stats,data] = await Promise.all([
+   api("/api/admin/stats"),
+   api("/api/admin/keys")
+  ]);
+
+  ["total","active","banned","expired"].forEach(x=>{
+   $(x).textContent = stats[x] ?? 0;
+  });
+
+  keys = data.keys || [];
+  render();
+
+ }catch(error){
+  $("created").textContent =
+   "Cloud API Error: " + error.message;
+  $("rows").innerHTML =
+   '<tr><td colspan="4">Could not load keys. Check API backend.</td></tr>';
+ }
+}
+
+/* Render keys */
+function render(){
+ const q = $("search").value.toLowerCase();
+
+ $("rows").innerHTML = keys.filter(x=>
+  String(x.key).toLowerCase().includes(q)
+ ).map(x=>{
+  const status = x.banned ? "BANNED" :
+   !x.active ? "DISABLED" :
+   x.expires && x.expires < Date.now() ? "EXPIRED" : "ACTIVE";
+
+  return `<tr>
+   <td>
+    <b>${esc(x.key)}</b>
+    <button class="small secondary" onclick="copyKey('${esc(x.key)}')">Copy</button>
+   </td>
+   <td><span class="status ${status}">${status}</span></td>
+   <td>${dt(x.expires)}</td>
+   <td>
+    <button class="small danger" onclick="change('${esc(x.key)}','banned',${!x.banned})">${x.banned?"Unban":"Ban"}</button>
+    <button class="small secondary" onclick="change('${esc(x.key)}','active',${!x.active})">${x.active?"Disable":"Activate"}</button>
+    <button class="small secondary" onclick="expiry('${esc(x.key)}')">Expiry</button>
+    <button class="small danger" onclick="removeKey('${esc(x.key)}')">Delete</button>
+   </td>
+  </tr>`;
+ }).join("") || '<tr><td colspan="4">No keys found.</td></tr>';
+}
+
+/* Copy key */
+async function copyKey(key){
+ try{
+  await navigator.clipboard.writeText(key);
+  alert("Key copied!");
+ }catch(e){
+  alert("Copy failed.");
+ }
+}
+
+/* Update key */
+async function change(key,field,value){
+ try{
+  await api("/api/admin/key?key="+encodeURIComponent(key),{
+   method:"PATCH",
+   body:JSON.stringify({[field]:value})
+  });
+  await load();
+ }catch(e){
+  alert(e.message);
+ }
+}
+
+/* Delete key */
+async function removeKey(key){
+ if(!confirm("Delete "+key+"?")) return;
+
+ try{
+  await api("/api/admin/key?key="+encodeURIComponent(key),{
+   method:"DELETE"
+  });
+  await load();
+ }catch(e){
+  alert(e.message);
+ }
+}
+
+/* Change expiry */
+async function expiry(key){
+ const value = prompt("Enter YYYY-MM-DDTHH:MM or PERMANENT");
+ if(value === null) return;
+
+ const timestamp = value.toUpperCase() === "PERMANENT"
+  ? 0
+  : Date.parse(value);
+
+ if(!Number.isFinite(timestamp)){
+  alert("Invalid date");
+  return;
+ }
+
+ await change(key,"expires",timestamp);
+}
+
+/* Create keys */
+$("create").onclick = async()=>{
+ try{
+  const count = Number($("count").value);
+
+  const expiry = $("expiry").value
+   ? new Date($("expiry").value).getTime()
+   : 0;
+
+  if(!Number.isInteger(count) || count < 1 || count > 100){
+   throw Error("Quantity must be between 1 and 100.");
+  }
+
+  if(expiry && expiry <= Date.now()){
+   throw Error("Expiry must be in the future.");
+  }
+
+  const result = await api("/api/admin/keys",{
+   method:"POST",
+   body:JSON.stringify({
+    count,
+    expires:expiry
+   })
+  });
+
+  $("created").textContent =
+   "Created: " + (result.created || []).join(", ");
+
+  await load();
+
+ }catch(e){
+  $("created").textContent = e.message;
+ }
+};
+
+/* Refresh and search */
+$("refresh").onclick = load;
+$("search").oninput = render;
+
+/* Always show login first */
+showLogin();
+</script>
+
+</body>
+</html>
